@@ -131,3 +131,26 @@ async def test_run_worker_thread_async() -> None:
         WorkerState.RUNNING,
         WorkerState.SUCCESS,
     ]
+
+
+async def test_wait_for_complete_empty_iterable() -> None:
+    """Passing an empty iterable should not wait for all workers.
+
+    Regression test for https://github.com/Textualize/textual/issues/6812
+    """
+    completed = False
+
+    class WorkerApp(App):
+        async def work(self) -> None:
+            nonlocal completed
+            await self.workers.wait_for_complete([])
+            completed = True
+
+        def on_mount(self) -> None:
+            self.run_worker(self.work)
+
+    app = WorkerApp()
+    async with app.run_test():
+        await app.workers.wait_for_complete()
+
+    assert completed
